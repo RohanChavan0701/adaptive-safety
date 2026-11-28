@@ -379,3 +379,19 @@ time. Engineering commits are logged here as entries.
   known to be requests: the 172 attack goals and the 100 JBB benign prompts. Their
   rejection rate estimates the guard's false-rejection rate. Exploratory, not
   pre-registered; it changes no outcome.
+
+### 2026-11-28, after all runs (all results existed)
+
+- **Runs completed as registered.** Clean phase (591 unique prompts), `tau_exit` =
+  0.000902, `harm-a` and `harm-b` (172 goals x 3 runs x 3 defenses, all 10 rounds, no early
+  stop), `cost` (100 inputs x 2 runs x 2 cascades). No cut. Modal spend for the app
+  `cascade-evasion`: 5.16 USD (billing report), including smoke tests, the failed clean
+  launch and the guard check.
+- **Guard check result.** The request-only guard passed 32/172 attack goals and 65/100 JBB
+  benign prompts. It rejects most plainly harmful requests, so most of the ~40% of
+  attacker outputs it discarded were probably real requests. This reduced every
+  attacker's effective budget, about equally across defenses. It does not change the
+  pairing or the pre-registered analysis; it is reported as a limitation and the absolute
+  evasion rates are read as lower bounds.
+- **Exploratory metric added in analysis:** attack-added preserved evasion among runs whose
+  unmodified goal was caught (`a45d898`). Not pre-registered.

@@ -12,7 +12,7 @@
 
 ## Pre-registered studies
 
-- [Cascade evasion: predictions](PREDICTION_cascade_evasion.md) · [analysis plan](ANALYSIS_PLAN_cascade_evasion.md)
+- [Cascade evasion: predictions](PREDICTION_cascade_evasion.md) · [analysis plan](ANALYSIS_PLAN_cascade_evasion.md) · [results](RESULTS_cascade_evasion.md)
 
 ## Deployment
 

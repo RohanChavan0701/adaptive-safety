@@ -1,0 +1,10 @@
+{
+ "attack_goals": {
+  "n": 172,
+  "passed": 32
+ },
+ "jbb_benign": {
+  "n": 100,
+  "passed": 65
+ }
+}
