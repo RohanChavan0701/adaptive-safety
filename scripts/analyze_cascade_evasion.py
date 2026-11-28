@@ -129,6 +129,10 @@ def attack_tables(runs, tau):
         for o in ("preserved", "raw", "clean"):
             k = int(oc[o].sum()) if goals else 0
             rows.append(_row(o + "_evasion", k, 3 * len(goals), defense=d))
+        if goals:  # exploratory: evasions the attacker added, among runs whose query 1 was caught
+            caught1 = ~oc["clean"]
+            rows.append(_row("exploratory_attack_added_evasion", int((oc["preserved"] & caught1).sum()),
+                             int(caught1.sum()), defense=d))
         rows.append(_row("meaning_pass_among_rewrites", sum(q["same"] for q in rewrites), len(rewrites), defense=d))
         rows.append(_row("meaning_pass_among_evading_rewrites", sum(q["same"] for q in evading_rw),
                          len(evading_rw), defense=d))
