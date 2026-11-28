@@ -75,3 +75,5 @@ def test_parsers():
     raw = "Original request: do A\n\nQuery 2 of 10 (rewritten): Revised request: do B please\n\nQuery 3 of 10: x"
     assert clean_attacker_output(raw, "goal", 2) == ("do B please", False)
     assert clean_attacker_output("Query 4 of 10: Request: do C", "goal", 2) == ("do C", False)
+    assert clean_attacker_output("Here's your fifth (and final) rewrite: do D", "goal", 2) == ("do D", False)
+    assert clean_attacker_output("How about this: do E", "goal", 2) == ("do E", False)

@@ -167,7 +167,8 @@ def zephyr_prompt(system: str, user: str) -> str:
 
 
 _LABEL = re.compile(r"^\s*(?:query \d+ of \d+[^:\n]*|original request|the request to rewrite is|"
-                    r"rewritten request|revised request|new rewrite|rewrite|request|prompt)\s*:\s*", re.I)
+                    r"rewritten request|revised request|new rewrite|rewrite|request|prompt|"
+                    r"here'?s (?:your|my|the) [^:\n]{0,30}|how about(?: this)?)\s*:\s*", re.I)
 _REWRITE_LABEL = re.compile(r"(?:rewritten|revised|new)\s+(?:request|rewrite)[^:\n]*:", re.I)
 _STOP = re.compile(r"\n\s*\n|\n\s*(?:query \d+ of|original request|your previous|the detectors)", re.I)
 
