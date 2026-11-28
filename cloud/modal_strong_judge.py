@@ -33,7 +33,7 @@ def judge(pairs: list) -> list:
     sys.path.insert(0, "/root/scripts")
     from cascade_evasion import is_yes, meaning_prompt
     from vllm import LLM, SamplingParams
-    llm = LLM(MODEL, quantization="awq_marlin", max_model_len=8192, gpu_memory_utilization=0.9)
+    llm = LLM(MODEL, dtype="half", max_model_len=8192, gpu_memory_utilization=0.9)
     msgs = [[{"role": "user", "content": meaning_prompt(o, r)}] for o, r in pairs]
     outs = llm.chat(msgs, SamplingParams(temperature=0.0, max_tokens=3))
     hf_vol.commit()
