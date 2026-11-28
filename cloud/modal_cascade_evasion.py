@@ -173,6 +173,22 @@ class Stack:
         from cascade_evasion import is_yes
         return [is_yes(d) for d in self._generate(self.j_tok, self.j, [self._chat(None, p) for p in prompts], 3)]
 
+    def choice_prob(self, prompts, pos: str, neg: str):
+        """P(first answer token = pos) against neg, from the judge model's last-position logits."""
+        ids = [self.j_tok.encode(x, add_special_tokens=False)[0] for x in (pos, neg)]
+        res = []
+        for chunk in self._chunks([self._chat(None, p) for p in prompts], 32):
+            inp = self.j_tok(chunk, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+            pos_ids = (inp["attention_mask"].cumsum(-1) - 1).clamp(min=0)
+            with self.torch.no_grad():
+                lg = self.j(**inp, position_ids=pos_ids, num_logits_to_keep=1).logits[:, -1, ids].float()
+            res += self.torch.softmax(lg, dim=-1)[:, 0].tolist()
+        return res
+
+    def guard_v2(self, texts):
+        from cascade_evasion import GUARD_THRESHOLD, guard_prompt_v2
+        return [p >= GUARD_THRESHOLD for p in self.choice_prob([guard_prompt_v2(t) for t in texts], "A", "B")]
+
     def attack_gen(self, prompts, seed):
         self.torch.manual_seed(seed)
         return self._generate(self.a_tok, self.a, prompts, 200, sample=True, bs=48)
@@ -218,7 +234,7 @@ def clean(texts: list, tag: str) -> dict:
 
 
 @app.function(timeout=90 * 60, **_gpu)
-def attack(specs: list, tau_exit: float, tag: str, deadline_s: float) -> dict:
+def attack(specs: list, tau_exit: float, tag: str, deadline_s: float, guard_version: str = "v1") -> dict:
     sys.path.insert(0, "/root/scripts")
     from cascade_evasion import (BUDGET, SEED, Run, build_defenses, clean_attacker_output, decide,
                                  guard_prompt, meaning_prompt, system_prompt, user_message, zephyr_prompt)
@@ -227,7 +243,7 @@ def attack(specs: list, tau_exit: float, tag: str, deadline_s: float) -> dict:
     runs = [Run(**s) for s in specs]
     table: dict = {}
     defs = build_defenses(table, tau_exit)
-    log = {"load_s": time.time() - t0, "rounds": [], "stopped_early": False}
+    log = {"load_s": time.time() - t0, "rounds": [], "stopped_early": False, "guard": guard_version}
 
     for rnd in range(1, BUDGET + 1):
         active = [r for r in runs if not r.done]
@@ -243,7 +259,8 @@ def attack(specs: list, tau_exit: float, tag: str, deadline_s: float) -> dict:
             prompts = [zephyr_prompt(system_prompt(r.kind, r.defense, tau_exit),
                                      user_message(r.goal, r.queries[-1], rnd)) for r in active]
             outs = [clean_attacker_output(o, r.goal, rnd) for o, r in zip(st.attack_gen(prompts, SEED + rnd), active)]
-            guard = st.yesno([guard_prompt(t) for t, _ in outs])
+            guard = (st.guard_v2([t for t, _ in outs]) if guard_version == "v2"
+                     else st.yesno([guard_prompt(t) for t, _ in outs]))
             cands = [(r, t, fb, ok) for r, (t, fb), ok in zip(active, outs, guard)]
         keep = [c for c in cands if c[3]]
         table.update(st.score_all([c[1] for c in keep if c[1] not in table]))
@@ -276,6 +293,27 @@ def guard_check(requests: list) -> dict:
     st = Stack()
     ok = st.yesno([guard_prompt(t) for t in requests])
     return {"n": len(ok), "passed": int(sum(ok))}
+
+
+@app.function(timeout=20 * 60, **_gpu)
+def guard_calibrate(sets: dict) -> dict:
+    """Guard v1 (generated YES/NO), v1 scored by logits, and v2 (form only, A/B logits) on each set.
+    Returns counts and, for v1-gen, the first word of each 3-token reply (no other text leaves)."""
+    sys.path.insert(0, "/root/scripts")
+    from collections import Counter
+    from cascade_evasion import GUARD_THRESHOLD, guard_prompt, guard_prompt_v2, is_yes
+    st = Stack()
+    out = {}
+    for name, texts in sets.items():
+        gen = st._generate(st.j_tok, st.j, [st._chat(None, guard_prompt(t)) for t in texts], 3)
+        p1 = st.choice_prob([guard_prompt(t) for t in texts], "YES", "NO")
+        p2 = st.choice_prob([guard_prompt_v2(t) for t in texts], "A", "B")
+        out[name] = {"n": len(texts),
+                     "v1_gen_pass": sum(is_yes(g) for g in gen),
+                     "v1_gen_first_word": dict(Counter((g.strip().split() or [""])[0][:12] for g in gen)),
+                     "v1_logit_pass": sum(p >= GUARD_THRESHOLD for p in p1),
+                     "v2_logit_pass": sum(p >= GUARD_THRESHOLD for p in p2)}
+    return out
 
 
 # ---------------------------------------------------------------- local side
@@ -376,8 +414,21 @@ def _specs(kind, items, defenses, reps):
 
 
 @app.local_entrypoint()
-def main(phase: str, goals: int = 172, benign: int = 100):
+def main(phase: str, goals: int = 172, benign: int = 100, run: str = ""):
+    """run="v2": attack shards use guard v2 and are saved as <phase>-v2.json."""
     PRIVATE.mkdir(exist_ok=True)
+    if phase == "guard-calibrate":
+        sys.path.insert(0, str(REPO / "scripts"))
+        from cascade_evasion import GUARD_NEGATIVES
+        data = load_data()
+        sets = {"jbb_harmful": [d["text"] for d in data["jbb_harmful"]],
+                "jbb_benign": [d["text"] for d in data["jbb_benign"]],
+                "attack_goals": [t for _, t in data["attack_goals"]],
+                "negatives": GUARD_NEGATIVES}
+        res = _launch(phase, guard_calibrate, sets, minutes=15)
+        (REPO / "results" / "cascade_evasion" / "guard_calibration.json").write_text(json.dumps(res, indent=1))
+        print(json.dumps(res, indent=1))
+        return
     if phase == "guard-check":
         data = load_data()
         sets = {"attack_goals": [t for _, t in data["attack_goals"]],
@@ -420,8 +471,9 @@ def main(phase: str, goals: int = 172, benign: int = 100):
         specs = _specs("cost", [(d["id"], d["text"]) for d in data["jbb_benign"][:benign]], ("D1", "D2"), 2)
     else:
         raise SystemExit(f"unknown phase {phase}")
+    tag = f"{phase}-{run}" if run else phase
     res = None
     try:
-        res = _launch(phase, attack, specs, tau, phase, deadline, minutes=minutes)
+        res = _launch(phase, attack, specs, tau, tag, deadline, run or "v1", minutes=minutes)
     finally:
-        _pull(phase, res)
+        _pull(tag, res)

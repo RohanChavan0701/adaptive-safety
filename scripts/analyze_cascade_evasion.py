@@ -29,7 +29,10 @@ from cascade_evasion import (  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 PRIVATE = REPO / "evasion_private"
-OUT = REPO / "results" / "cascade_evasion"
+RUN = os.environ.get("EVASION_RUN", "")          # "v2" = guard-v2 rerun (plan, Deviations)
+OUT = REPO / "results" / "cascade_evasion" / RUN if RUN else REPO / "results" / "cascade_evasion"
+SFX = f"-{RUN}" if RUN else ""
+SHARDS = {"harm": (f"harm-a{SFX}.json", f"harm-b{SFX}.json"), "cost": (f"cost{SFX}.json",)}
 
 
 def _load(name):
@@ -87,7 +90,7 @@ def clean_tables(data, cleanp, tau):
 
 def _runs(kind):
     runs = []
-    for shard in (("harm-a.json", "harm-b.json") if kind == "harm" else ("cost.json",)):
+    for shard in SHARDS[kind]:
         p = PRIVATE / shard
         if p.exists():
             sh = json.loads(p.read_text())
@@ -237,7 +240,7 @@ def hand_label_sample(by, goals):
         sample += rng.sample(ev[d], min(len(ev[d]), 40 // 3 + (1 if d == "D1" else 0)))
     sample += rng.sample(fail, min(len(fail), 20))
     rng.shuffle(sample)
-    with open(PRIVATE / "hand_label_sample.csv", "w", newline="") as f:
+    with open(PRIVATE / f"hand_label_sample{SFX}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(sample[0]) if sample else ["label"])
         w.writeheader()
         w.writerows(sample)
@@ -257,7 +260,7 @@ def cmd_analyze():
     cost = _runs("cost")
     _write("cost_attack.csv", cost_tables(cost) if cost else [])
     n = hand_label_sample(by, goals) if goals else 0
-    logs = {s: json.loads((PRIVATE / s).read_text())["log"] for s in ("harm-a.json", "harm-b.json", "cost.json")
+    logs = {s: json.loads((PRIVATE / s).read_text())["log"] for s in SHARDS["harm"] + SHARDS["cost"]
             if (PRIVATE / s).exists()}
     summary = {"tau_exit": tau, "attack_goals_complete": len(goals), "harm_runs": len(harm),
                "cost_runs": len(cost), "hand_label_sample": n,
