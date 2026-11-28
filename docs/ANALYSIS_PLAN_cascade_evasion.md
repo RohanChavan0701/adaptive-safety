@@ -373,3 +373,9 @@ time. Engineering commits are logged here as entries.
   prints the spend and worst case and warns past 20 USD but does not refuse, and the
   attack-shard timeouts are 150 min (cost shard 120 min) as runaway protection only.
   `harm-a` was already running under the earlier 90-minute timeout. No design change.
+- **Exploratory guard check added (`7af4c3e`).** Round 2 of `harm-a` discarded 422 of 690
+  rewrites at the request-only guard. Discarded text is not stored by design, so the guard
+  cannot be audited on its rejections. After the shards, the guard alone is run on texts
+  known to be requests: the 172 attack goals and the 100 JBB benign prompts. Their
+  rejection rate estimates the guard's false-rejection rate. Exploratory, not
+  pre-registered; it changes no outcome.
