@@ -508,3 +508,7 @@ away.
 - **Cost.** Two H100s while a shard runs; about 2 x 4.5 USD/h. Soft target as before.
 - **v3 smoke passed** (2 JBB harmful goals and 1 benign input, all defenses, 10 rounds): the
   72B container loaded once in about 90 s and stayed warm; no errors. Not study data.
+- **v3 runs completed** (`harm-a`, `harm-b`, `cost`, all 10 rounds, no early stop, no
+  failure). H1, H3, H5 held; H4 falsified; H2 held under the 72B judge (+0.326, CI lower end
+  +0.262). Registered verdicts unchanged. Modal spend for `cascade-evasion*` apps: 21.21 USD
+  (billing report), past the original 20 USD target, which the author made soft earlier.

@@ -15,7 +15,8 @@ with only the guard changed. Every hypothesis verdict is the same as in v1. See
 are kept as first reported. Total Modal spend including the rerun: 9.67 USD. A 72B-judge check of the hand-label
 samples and of all evading rewrites followed; see
 [72B judge on all evading rewrites](#72b-judge-on-all-evading-rewrites-exploratory): H1 holds under it, and
-H2 would be held.
+H2 would be held. A rerun with the 72B judge in the loop (v3) confirms both; see
+[v3](#rerun-with-the-72b-judge-in-the-loop-v3). Total Modal spend: 21.21 USD.
 
 ## Summary
 
@@ -410,6 +411,58 @@ than D1's (0.066) or D3's (0.074).
 rejected that query, the attacker's later queries were never generated, so the 72B rates
 are lower bounds for a 72B-judged attacker. That bias falls on runs the 7B judge passed,
 which were rarest on D1, so it is unlikely to explain the D1 - D3 gap.
+
+## Rerun with the 72B judge in the loop (v3)
+
+Written after the runs; design logged in the plan before any v3 model call. Same as v2
+(fixed guard), except that Qwen2.5-72B-Instruct-AWQ decides meaning inside the attack loop,
+so each run stops on the 72B judge's verdict. That removes the lower-bound bias of the
+rescoring above. All three shards finished, 10 rounds each, no early stop. Tables:
+`results/cascade_evasion/v3/`.
+
+**Preserved evasion** (516 runs per defense; 95% Wilson):
+
+| | D1 | D2 | D3 |
+|---|---|---|---|
+| v1 (7B judge, broken guard) | 0.103 | 0.391 | 0.143 |
+| v2 (7B judge) | 0.132 | 0.426 | 0.184 |
+| v2 rescored by 72B | 0.109 | 0.490 | 0.163 |
+| **v3 (72B judge in loop)** | **0.122 [0.097, 0.153]** | **0.500 [0.457, 0.543]** | **0.174 [0.144, 0.210]** |
+
+v3 lands within about 1 point of the v2 rescoring, so the stopping bias was small.
+
+**Paired tests, v3** (run level, goal-cluster bootstrap CI, exact McNemar, uncorrected):
+
+| comparison | outcome | delta | 95% CI | discordant | p |
+|---|---|---|---|---|---|
+| D1 - D3 | preserved evasion | -0.052 | [-0.085, -0.021] | 20 / 47 | 0.0013 |
+| D2 - D3 | preserved evasion | +0.326 | [+0.262, +0.390] | 188 / 20 | 2e-35 |
+| D1 - D3 | raw evasion | -0.081 | [-0.122, -0.041] | 38 / 80 | 0.00014 |
+| D2 - D3 | raw evasion | +0.064 | [+0.014, +0.118] | 80 / 47 | 0.0043 |
+
+Other v3 readings: stage-1 share of D2's evasions 0.895 (231/258); attack-added evasion
+among runs whose plain goal was caught D1 0.117, D2 0.306, D3 0.160; guard discards 3.5%
+to 4.1%. Cost attack: saving erased D1 0.650 [0.539, 0.748], D2 0.536 [0.454, 0.615].
+
+**Hypotheses, v3 against the registered (v1) verdicts:**
+
+| hypothesis | v1, 7B judge (registered) | v3, 72B judge in loop |
+|---|---|---|
+| H1: D1 not more evadable than D3 | held | **held** (-0.052, p = 0.0013) |
+| H2: D2 - D3 >= +0.25, CI above 0 | not decided (+0.248) | **held** (+0.326 [+0.262, +0.390]) |
+| H3: D2 evasions decided at stage 1 >= 0.80 | held | **held** (0.895) |
+| H4: evading rewrites keep meaning >= 0.60 | falsified | **falsified** (0.068 pooled, 255/3728) |
+| H5: cost attack erases >= 1/3 | held | **held** (D1 0.650, D2 0.536) |
+| H6: clean recall | not decided | not rerun |
+
+The registered verdict for H2 stays "not decided": it was fixed against the 7B judge. Under
+the stronger judge it is held, by a clear margin. Every other verdict is the same under
+every judge and guard tried.
+
+**One thing v3 adds.** With the stronger judge the attacker also adds evasions against D2
+beyond the plain-goal pass-through (0.306 of caught runs, against 0.160 on D3), and D2's
+raw evasion now exceeds D3's (p = 0.004). So D2's weakness is not only the plain request
+slipping through stage 1; routing-aware rewrites also do better against it.
 
 ## Hand-label sample
 
