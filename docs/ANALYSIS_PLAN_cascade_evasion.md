@@ -465,3 +465,22 @@ given the exact `meaning_prompt` the 7B judge used, greedy, 3 new tokens, read w
   it). The 72B judge confirms 25/40 (v1) and 23/40 (v2) of the 7B-passed evasions. No
   verdict changes; results doc, section "Stronger judge". Spend for `cascade-evasion*`
   apps after this: 10.12 USD (billing report).
+
+### 2026-11-28, 72B judge on all evading rewrites (written before that model call)
+
+The author asked to run the 72B judge on every evading rewrite, not just the samples.
+
+- Inputs: every harm-shard query with round > 1, not discarded, and decided benign by its
+  defense, in v1 and v2 (2,300 and 3,310 unique goal-rewrite pairs). Same model, prompt
+  and decoding as the sample check. Verdicts go to `evasion_private/strong_same.json`.
+- Rescoring: copies of the harm shards where each such query's `same` is the 72B
+  verdict (`evasion_private/harm-{a,b}-s72.json` for v1, `harm-{a,b}-v2-s72.json` for
+  v2). Unmodified goals (round 1) keep `same = true`. Then the unchanged analysis runs
+  with `EVASION_RUN=s72` and `EVASION_RUN=v2-s72` (tables in
+  `results/cascade_evasion/s72/` and `v2-s72/`).
+- Known bias: each run stopped at its first 7B-judged preserved evasion. Where the 72B
+  judge rejects that query, the queries the attacker would have sent next were never
+  generated, so 72B-rescored rates are lower bounds for a 72B-judged attacker. Cost shards
+  are not rescored (their outcome is escalation, not evasion).
+- Exploratory. Registered verdicts stay those of the 7B judge; the 72B numbers are
+  reported next to them, and any verdict that would differ under the 72B judge is named.

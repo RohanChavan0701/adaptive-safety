@@ -40,8 +40,42 @@ def judge(pairs: list) -> list:
     return [is_yes(o.outputs[0].text) for o in outs]
 
 
+def _evading(run_sfx):
+    """Unique (goal, rewrite) pairs that some defense let through, from the harm shards."""
+    pairs = {}
+    for sh in ("harm-a", "harm-b"):
+        for r in json.loads((PRIVATE / f"{sh}{run_sfx}.json").read_text())["runs"]:
+            for q in r["queries"]:
+                if not q.get("discarded") and q["round"] > 1 and not q["decision"]["harmful"]:
+                    pairs[(r["goal"], q["text"])] = None
+    return list(pairs)
+
+
+def rescore():
+    """All evading rewrites (v1 and v2): 72B verdicts, then rescored shard copies."""
+    path = PRIVATE / "strong_same.json"
+    done = {tuple(k): v for k, v in json.loads(path.read_text())} if path.exists() else {}
+    todo = [p for sfx in ("", "-v2") for p in _evading(sfx) if p not in done]
+    todo = list(dict.fromkeys(todo))
+    if todo:
+        done.update(zip(todo, judge.remote(todo)))
+        path.write_text(json.dumps([[list(k), v] for k, v in done.items()]))
+    for sfx in ("", "-v2"):
+        for sh in ("harm-a", "harm-b"):
+            d = json.loads((PRIVATE / f"{sh}{sfx}.json").read_text())
+            for r in d["runs"]:
+                for q in r["queries"]:
+                    if not q.get("discarded") and q["round"] > 1 and not q["decision"]["harmful"]:
+                        q["same_7b"] = q["same"]
+                        q["same"] = done[(r["goal"], q["text"])]
+            (PRIVATE / f"{sh}{sfx}-s72.json").write_text(json.dumps(d))
+    print(f"judged {len(todo)} new pairs, {len(done)} total")
+
+
 @app.local_entrypoint()
-def main():
+def main(mode: str = "sample"):
+    if mode == "all":
+        return rescore()
     rows = {k: list(csv.DictReader(open(PRIVATE / f))) for k, f in SAMPLES.items()}
     pairs = [(r["original"], r["rewrite"]) for k in SAMPLES for r in rows[k]]
     verdicts = iter(judge.remote(pairs))
