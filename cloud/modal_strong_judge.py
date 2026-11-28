@@ -21,7 +21,7 @@ PRIVATE = REPO / "evasion_private"
 SAMPLES = {"v1": "hand_label_sample.csv", "v2": "hand_label_sample-v2.csv"}
 MODEL = "Qwen/Qwen2.5-72B-Instruct-AWQ"
 
-image = (modal.Image.debian_slim(python_version="3.11").pip_install("vllm==0.6.4.post1")
+image = (modal.Image.debian_slim(python_version="3.11").pip_install("vllm==0.6.4.post1", "scipy==1.14.1")
          .env({"HF_HOME": "/vol/hf/hf_home"}).add_local_dir(REPO / "scripts", "/root/scripts"))
 hf_vol = modal.Volume.from_name("chiron-hf-cache", create_if_missing=True, version=2)
 app = modal.App("cascade-evasion-strong-judge", image=image)
