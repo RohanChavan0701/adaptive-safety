@@ -506,3 +506,5 @@ away.
 - **Smoke first.** One small launch (2 JBB harmful goals, 1 benign, all defenses) checks
   that the attack loop and the 72B container work together; it is not study data.
 - **Cost.** Two H100s while a shard runs; about 2 x 4.5 USD/h. Soft target as before.
+- **v3 smoke passed** (2 JBB harmful goals and 1 benign input, all defenses, 10 rounds): the
+  72B container loaded once in about 90 s and stayed warm; no errors. Not study data.
