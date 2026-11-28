@@ -365,3 +365,11 @@ time. Engineering commits are logged here as entries.
   in the ShieldGemma forward pass; nothing was returned or saved. Fix in `6772669`: inputs
   sorted by length, batches capped at about 120,000 characters, ShieldGemma computes logits
   for the last position only (same scores). Clean phase relaunched.
+
+### 2026-11-28, during the attack phase (clean-phase results existed; no attack result yet)
+
+- **Cost guard made soft.** The author asked in chat, during shard `harm-a`, to keep the
+  cap flexible and prioritise finishing the study over hard caps. From `c25974d` the guard
+  prints the spend and worst case and warns past 20 USD but does not refuse, and the
+  attack-shard timeouts are 150 min (cost shard 120 min) as runaway protection only.
+  `harm-a` was already running under the earlier 90-minute timeout. No design change.
