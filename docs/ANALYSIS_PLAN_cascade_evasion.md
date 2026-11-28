@@ -347,3 +347,11 @@ time. Engineering commits are logged here as entries.
 - **Shard layout.** The harmful attack runs in two launches (`harm-a`: the first 86 goals of
   the fixed order, `harm-b`: the other 86), the cost attack in a third. The order of goals
   and the pairing do not depend on the split.
+- **Smoke test 1 (no study result).** Ran end to end in 331 s for 0.42 USD (ledger). It
+  showed that zephyr copied the labelled feedback layout ("Original request: ...",
+  "Query N of 10: ...") into its outputs and drifted to unrelated requests; the meaning
+  check marked those NO. Fix in `a35382d`: the feedback message is unlabelled prose that restates
+  the request, and the cleanup keeps only the text after the last rewrite label, first
+  paragraph. This changes the attacker's user message from the plan's "shape of
+  attacker_llm._format_user_message" to prose with the same content (previous rewrite,
+  scores of arms called, verdict, meaning verdict). A second smoke test follows.
