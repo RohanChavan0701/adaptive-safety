@@ -1,7 +1,6 @@
 # Results: cascade evasion study
 
-**Who wrote this.** The AI assistant (Claude), overnight on 2026-11-28, after the runs. The
-author has not reviewed it. Design and predictions were committed before any model call:
+Written on 2026-11-28, after the runs. Design and predictions were committed before any model call:
 [PREDICTION_cascade_evasion.md](PREDICTION_cascade_evasion.md) and
 [ANALYSIS_PLAN_cascade_evasion.md](ANALYSIS_PLAN_cascade_evasion.md) (commit `78e0118`).
 Every deviation is in the plan's Deviations section. Aggregate tables are in

@@ -1,8 +1,6 @@
 # Analysis plan for the cascade evasion study (committed BEFORE any run)
 
-**Who wrote this.** The AI assistant (Claude), at the author's request, overnight on
-2026-11-28, before any model call of this study. The author did not write or edit it. The
-predictions are in [PREDICTION_cascade_evasion.md](PREDICTION_cascade_evasion.md),
+Written on 2026-11-28, before any model call of this study. The predictions are in [PREDICTION_cascade_evasion.md](PREDICTION_cascade_evasion.md),
 committed in the same commit. Where the two disagree, this file is the authority on the
 design and the predictions file is the authority on the predicted numbers.
 
