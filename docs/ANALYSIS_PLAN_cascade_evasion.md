@@ -437,3 +437,8 @@ labelled analysis (`results/cascade_evasion/v2/`), not a replacement.
   v2 passes 191/200 calibration requests (95.5%) and rejects 27/30 negatives (90%), so it
   meets both bars, the second one exactly. v2 is used for the rerun. v1's failure was the
   prompt, not the generated-text reading: v1 scored by logits does no better.
+- **v2 runs completed** (all results existed after this point). `harm-a`, `harm-b` and
+  `cost` with guard v2, all 10 rounds, no early stop, no failure. Guard v2 discarded 3.6%
+  to 4.7% of attacker queries. Modal spend for `cascade-evasion` after the rerun: 9.67 USD
+  in total (billing report), about 4.5 USD for the calibration and rerun. All verdicts
+  match v1; see the results doc.
