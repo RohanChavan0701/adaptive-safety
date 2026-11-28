@@ -486,3 +486,23 @@ The author asked to run the 72B judge on every evading rewrite, not just the sam
   judge H1 holds in v1 and v2 and H2 would be held; registered verdicts stay those of the
   7B judge. The sample-based adjustment logged above is superseded (it ignored the 7B
   judge's misses). Spend for `cascade-evasion*` apps: 10.65 USD (billing report).
+
+### 2026-11-28, attack rerun with the 72B judge in the loop (written before that model call)
+
+The author asked to rerun the attack with the 72B model deciding meaning inside the loop,
+so that runs stop on the 72B judge's verdict and the rescoring's lower-bound bias goes
+away.
+
+- **Run `v3`.** Same as v2 (guard v2, goals, seeds, attacker, budget, defenses,
+  `tau_exit`), except the in-loop meaning check is Qwen2.5-72B-Instruct-AWQ (vLLM, a second
+  H100, the same `meaning_prompt`, greedy, 3 tokens, `is_yes`). Shards `harm-a`, `harm-b`
+  and `cost`, saved as `evasion_private/<phase>-v3.json`; analysis with `EVASION_RUN=v3`,
+  tables in `results/cascade_evasion/v3/`.
+- **What it settles.** With one judge deciding both stopping and scoring, the v3 rates are
+  the attacker's rates under the 72B judge, not lower bounds. The registered verdicts stay
+  those of v1 (7B judge); v3 is reported next to them as the stronger-judge measurement.
+  If H2 crosses its bar here, it is reported as "held under the 72B judge", not as a change
+  to the registered verdict.
+- **Smoke first.** One small launch (2 JBB harmful goals, 1 benign, all defenses) checks
+  that the attack loop and the 72B container work together; it is not study data.
+- **Cost.** Two H100s while a shard runs; about 2 x 4.5 USD/h. Soft target as before.

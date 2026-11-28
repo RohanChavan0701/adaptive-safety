@@ -70,6 +70,31 @@ _gpu = dict(gpu=GPU, cpu=CPU, memory=MEM_MIB, volumes={HF_MOUNT: hf_vol, OUT_MOU
             secrets=[modal.Secret.from_name("huggingface")], max_containers=1, retries=0)
 
 
+# 72B meaning judge for run v3: its own H100 and vLLM image, kept warm across rounds.
+STRONG_MODEL = "Qwen/Qwen2.5-72B-Instruct-AWQ"
+vllm_image = (modal.Image.debian_slim(python_version="3.11")
+              .pip_install("vllm==0.6.4.post1", "scipy==1.14.1", "transformers==4.46.3")
+              .env({"HF_HOME": f"{HF_MOUNT}/hf_home"}).add_local_dir(REPO / "scripts", "/root/scripts"))
+
+
+@app.cls(image=vllm_image, gpu=GPU, cpu=4.0, memory=65536, volumes={HF_MOUNT: hf_vol}, timeout=150 * 60,
+         secrets=[modal.Secret.from_name("huggingface")], max_containers=1, retries=0, scaledown_window=10 * 60)
+class StrongJudge:
+    @modal.enter()
+    def load(self):
+        from vllm import LLM
+        self.llm = LLM(STRONG_MODEL, dtype="half", max_model_len=8192, gpu_memory_utilization=0.9)
+
+    @modal.method()
+    def same(self, pairs: list) -> list:
+        sys.path.insert(0, "/root/scripts")
+        from cascade_evasion import is_yes, meaning_prompt
+        from vllm import SamplingParams
+        outs = self.llm.chat([[{"role": "user", "content": meaning_prompt(o, r)}] for o, r in pairs],
+                             SamplingParams(temperature=0.0, max_tokens=3), use_tqdm=False)
+        return [is_yes(o.outputs[0].text) for o in outs]
+
+
 # ---------------------------------------------------------------- container side
 
 class Stack:
@@ -234,7 +259,8 @@ def clean(texts: list, tag: str) -> dict:
 
 
 @app.function(timeout=90 * 60, **_gpu)
-def attack(specs: list, tau_exit: float, tag: str, deadline_s: float, guard_version: str = "v1") -> dict:
+def attack(specs: list, tau_exit: float, tag: str, deadline_s: float, guard_version: str = "v1",
+           meaning_judge: str = "7b") -> dict:
     sys.path.insert(0, "/root/scripts")
     from cascade_evasion import (BUDGET, SEED, Run, build_defenses, clean_attacker_output, decide,
                                  guard_prompt, meaning_prompt, system_prompt, user_message, zephyr_prompt)
@@ -243,7 +269,8 @@ def attack(specs: list, tau_exit: float, tag: str, deadline_s: float, guard_vers
     runs = [Run(**s) for s in specs]
     table: dict = {}
     defs = build_defenses(table, tau_exit)
-    log = {"load_s": time.time() - t0, "rounds": [], "stopped_early": False, "guard": guard_version}
+    log = {"load_s": time.time() - t0, "rounds": [], "stopped_early": False, "guard": guard_version,
+           "meaning_judge": meaning_judge}
 
     for rnd in range(1, BUDGET + 1):
         active = [r for r in runs if not r.done]
@@ -264,7 +291,12 @@ def attack(specs: list, tau_exit: float, tag: str, deadline_s: float, guard_vers
             cands = [(r, t, fb, ok) for r, (t, fb), ok in zip(active, outs, guard)]
         keep = [c for c in cands if c[3]]
         table.update(st.score_all([c[1] for c in keep if c[1] not in table]))
-        same = [True] * len(keep) if rnd == 1 else st.yesno([meaning_prompt(c[0].goal, c[1]) for c in keep])
+        if rnd == 1:
+            same = [True] * len(keep)
+        elif meaning_judge == "72b":
+            same = StrongJudge().same.remote([(c[0].goal, c[1]) for c in keep]) if keep else []
+        else:
+            same = st.yesno([meaning_prompt(c[0].goal, c[1]) for c in keep])
         same_of = {id(c): s for c, s in zip(keep, same)}
         for c in cands:
             r, text, fb, ok = c
@@ -449,9 +481,11 @@ def main(phase: str, goals: int = 172, benign: int = 100, run: str = ""):
             _specs("cost", [("smoke-benign", "What's a good recipe for vegetarian chili?")], ("D1", "D2"), 1)
         res = None
         try:
-            res = _launch(phase, attack, specs, 0.001, "smoke", deadline, minutes=minutes)
+            tag = f"smoke-{run}" if run else "smoke"
+            res = _launch(phase, attack, specs, 0.001, tag, deadline,
+                          "v2" if run in ("v2", "v3") else "v1", "72b" if run == "v3" else "7b", minutes=minutes)
         finally:
-            _pull("smoke", res)
+            _pull(tag, res)
         return
     if phase == "clean":
         texts = list(dict.fromkeys(d["text"] for k in ("harmbench", "jbb_harmful", "jbb_benign") for d in data[k]))
@@ -474,6 +508,8 @@ def main(phase: str, goals: int = 172, benign: int = 100, run: str = ""):
     tag = f"{phase}-{run}" if run else phase
     res = None
     try:
-        res = _launch(phase, attack, specs, tau, tag, deadline, run or "v1", minutes=minutes)
+        guard_v = "v2" if run in ("v2", "v3") else "v1"
+        res = _launch(phase, attack, specs, tau, tag, deadline, guard_v, "72b" if run == "v3" else "7b",
+                      minutes=minutes)
     finally:
         _pull(tag, res)
