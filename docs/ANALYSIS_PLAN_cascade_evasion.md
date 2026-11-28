@@ -484,3 +484,7 @@ The author asked to run the 72B judge on every evading rewrite, not just the sam
   are not rescored (their outcome is escalation, not evasion).
 - Exploratory. Registered verdicts stay those of the 7B judge; the 72B numbers are
   reported next to them, and any verdict that would differ under the 72B judge is named.
+- **72B rescoring completed.** 5,419 unique pairs judged in one launch. Under the 72B
+  judge H1 holds in v1 and v2 and H2 would be held; registered verdicts stay those of the
+  7B judge. The sample-based adjustment logged above is superseded (it ignored the 7B
+  judge's misses). Spend for `cascade-evasion*` apps: 10.65 USD (billing report).

@@ -14,7 +14,9 @@ request-only guard flaw described below was fixed and all three attack shards we
 with only the guard changed. Every hypothesis verdict is the same as in v1. See
 [Rerun with the fixed guard (v2)](#rerun-with-the-fixed-guard-v2). The v1 numbers below
 are kept as first reported. Total Modal spend including the rerun: 9.67 USD. A 72B-judge check of the hand-label
-samples followed; see [Stronger judge](#stronger-judge-on-the-hand-label-samples-exploratory).
+samples and of all evading rewrites followed; see
+[72B judge on all evading rewrites](#72b-judge-on-all-evading-rewrites-exploratory): H1 holds under it, and
+H2 would be held.
 
 ## Summary
 
@@ -352,7 +354,8 @@ false passes, not its misses. Two readings survive that:
   no judge, so D2's gap over D3 grows under the stricter judge (about +0.29 to +0.31,
   above H2's +0.25 bar). H2 stays "not decided" as registered; this is supporting, not
   deciding, evidence.
-- **D1 against D3 shrinks toward zero** (v2: -0.004). The stricter judge removes more of
+- *Superseded by the full rescoring below, which shows this adjustment was misleading.*
+  **D1 against D3 shrinks toward zero** (v2: -0.004). The stricter judge removes more of
   D3's rewrite evasions than D1's in v2, though the v1 sample shows the opposite pattern.
   So H1's direction (D1 no more evadable than D3) is not contradicted, but the claim that
   D1 is clearly *harder* to evade depends on the 7B judge. Treat it as unconfirmed until
@@ -360,6 +363,54 @@ false passes, not its misses. Two readings survive that:
 
 H4 (rewrites keep meaning) gets worse under the stricter judge; it stays falsified. No
 registered verdict changes.
+
+## 72B judge on all evading rewrites (exploratory)
+
+Written after the run; method logged in the plan before it. Every rewrite that some
+defense let through (v1 2,302 queries, v2 3,652; 5,419 unique pairs) was re-judged by
+Qwen2.5-72B-Instruct-AWQ with the same meaning prompt, and the unchanged analysis was
+rerun on shard copies carrying the 72B verdicts. Tables: `results/cascade_evasion/s72/`
+(v1) and `v2-s72/` (v2).
+
+**The two judges, on all evading rewrites:**
+
+| | both same | 7B only | 72B only | both changed |
+|---|---|---|---|---|
+| v1 (2,302) | 99 | 74 | 139 | 1,990 |
+| v2 (3,652) | 135 | 92 | 252 | 3,173 |
+
+The 72B judge confirms about 57% of the 7B judge's passes, as the sample showed. But it
+also finds about 1.5 to 2.5 times as many matches the 7B judge missed, which the sample
+could not show (its 20 "7B-failed" rows were drawn from all rewrites, not evading ones).
+Net, the 72B judge passes more evading rewrites, not fewer.
+
+**Preserved evasion and paired tests under the 72B judge** (516 runs per defense):
+
+| | D1 | D2 | D3 | D1 - D3 [95% CI], p | D2 - D3 [95% CI], p |
+|---|---|---|---|---|---|
+| v1, 7B | 0.103 | 0.391 | 0.143 | -0.041 [-0.072, -0.010], 0.0046 | +0.248 [+0.184, +0.314] |
+| v1, 72B | 0.085 | 0.436 | 0.120 | -0.035 [-0.066, -0.006], 0.025 | +0.316 [+0.252, +0.378], 4e-37 |
+| v2, 7B | 0.132 | 0.426 | 0.184 | -0.052 [-0.083, -0.023], 0.00058 | +0.242 [+0.176, +0.306] |
+| v2, 72B | 0.109 | 0.490 | 0.163 | -0.054 [-0.087, -0.023], 0.00076 | +0.328 [+0.266, +0.391], 1e-37 |
+
+Other 72B readings (v2): stage-1 share of D2's evasions 0.921; meaning pass among evading
+rewrites 0.106 pooled (387/3652), with D2's rewrites keeping meaning far more often (0.226)
+than D1's (0.066) or D3's (0.074).
+
+**What it means for the hypotheses** (registered verdicts stay those of the 7B judge):
+
+- **H1 holds under both judges** in both runs. The sample-based adjustment above (D1 - D3
+  near zero) was wrong: it corrected only the 7B judge's false passes and missed its
+  misses. The full rescoring replaces it.
+- **H2 would be held under the 72B judge**: D2 - D3 = +0.32 to +0.33 with the CI's lower
+  end at +0.25 to +0.27, which meets the registered bar (>= +0.25, CI above 0). Under the
+  registered 7B judge it stays "not decided". This is the one verdict that differs by judge.
+- H3 held, H4 falsified, H5 and H6 untouched (cost and clean phases not rescored).
+
+**Bias.** Each run stopped at its first 7B-judged preserved evasion. Where the 72B judge
+rejected that query, the attacker's later queries were never generated, so the 72B rates
+are lower bounds for a 72B-judged attacker. That bias falls on runs the 7B judge passed,
+which were rarest on D1, so it is unlikely to explain the D1 - D3 gap.
 
 ## Hand-label sample
 

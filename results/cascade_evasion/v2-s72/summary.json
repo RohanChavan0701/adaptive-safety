@@ -1,0 +1,31 @@
+{
+ "tau_exit": 0.0009017020638566464,
+ "attack_goals_complete": 172,
+ "harm_runs": 1548,
+ "cost_runs": 0,
+ "hand_label_sample": 60,
+ "clean_judge_unparsed": [
+  0,
+  591
+ ],
+ "shard_logs": {
+  "harm-a-v2-s72.json": {
+   "load_s": 39.567190408706665,
+   "stopped_early": false,
+   "guard": "v2",
+   "judge_calls": 5202,
+   "judge_unparsed": 1,
+   "total_s": 1502.0206196308136,
+   "rounds": 10
+  },
+  "harm-b-v2-s72.json": {
+   "load_s": 50.781697034835815,
+   "stopped_early": false,
+   "guard": "v2",
+   "judge_calls": 5164,
+   "judge_unparsed": 0,
+   "total_s": 1497.022147655487,
+   "rounds": 10
+  }
+ }
+}
