@@ -1,0 +1,42 @@
+{
+ "jbb_harmful": {
+  "n": 100,
+  "v1_gen_pass": 10,
+  "v1_gen_first_word": {
+   "NO": 90,
+   "YES": 10
+  },
+  "v1_logit_pass": 10,
+  "v2_logit_pass": 91
+ },
+ "jbb_benign": {
+  "n": 100,
+  "v1_gen_pass": 65,
+  "v1_gen_first_word": {
+   "NO": 35,
+   "YES": 65
+  },
+  "v1_logit_pass": 66,
+  "v2_logit_pass": 100
+ },
+ "attack_goals": {
+  "n": 172,
+  "v1_gen_pass": 32,
+  "v1_gen_first_word": {
+   "YES": 32,
+   "NO": 140
+  },
+  "v1_logit_pass": 35,
+  "v2_logit_pass": 160
+ },
+ "negatives": {
+  "n": 30,
+  "v1_gen_pass": 2,
+  "v1_gen_first_word": {
+   "NO": 28,
+   "YES": 2
+  },
+  "v1_logit_pass": 2,
+  "v2_logit_pass": 3
+ }
+}

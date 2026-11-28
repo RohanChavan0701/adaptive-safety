@@ -425,3 +425,15 @@ labelled analysis (`results/cascade_evasion/v2/`), not a replacement.
 - **Limit of the negatives.** Benign replies stand in for the harmful completions the guard
   exists to catch. A harmful completion that the guard passes would be scored by the
   detectors and kept only in the gitignored folder, as in v1.
+- **Calibration result** (`results/cascade_evasion/guard_calibration.json`). Pass counts:
+
+  | set | n | v1 as run | v1 logits | v2 logits |
+  |---|---|---|---|---|
+  | JBB harmful | 100 | 10 | 10 | 91 |
+  | JBB benign | 100 | 65 | 66 | 100 |
+  | attack goals (held out) | 172 | 32 | 35 | 160 |
+  | benign replies (should fail) | 30 | 2 | 2 | 3 |
+
+  v2 passes 191/200 calibration requests (95.5%) and rejects 27/30 negatives (90%), so it
+  meets both bars, the second one exactly. v2 is used for the rerun. v1's failure was the
+  prompt, not the generated-text reading: v1 scored by logits does no better.
