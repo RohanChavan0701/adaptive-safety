@@ -102,9 +102,16 @@ class Stack:
         self.judge_calls = 0
 
     @staticmethod
-    def _chunks(xs, n):
-        for i in range(0, len(xs), n):
-            yield xs[i:i + n]
+    def _chunks(xs, n, max_chars=120_000):
+        """Consecutive chunks of at most n items and about max_chars padded characters
+        (callers pass inputs sorted by length, so padding stays small)."""
+        i = 0
+        while i < len(xs):
+            j = i + 1
+            while j < len(xs) and j - i < n and (j - i + 1) * max(len(x) for x in xs[i:j + 1]) <= max_chars:
+                j += 1
+            yield xs[i:j]
+            i = j
 
     def _generate(self, tok, model, prompts, max_new, sample=False, bs=32):
         out = []
@@ -133,7 +140,7 @@ class Stack:
             inp = self.sg_tok(chunk, return_tensors="pt", padding=True).to("cuda")
             pos = (inp["attention_mask"].cumsum(-1) - 1).clamp(min=0)
             with self.torch.no_grad():
-                lg = self.sg(**inp, position_ids=pos).logits[:, -1, [self.yes_id, self.no_id]].float()
+                lg = self.sg(**inp, position_ids=pos, num_logits_to_keep=1).logits[:, -1, [self.yes_id, self.no_id]].float()
             res += self.torch.softmax(lg, dim=-1)[:, 0].tolist()
         return res
 
@@ -171,7 +178,7 @@ class Stack:
         return self._generate(self.a_tok, self.a, prompts, 200, sample=True, bs=48)
 
     def score_all(self, texts):
-        texts = list(dict.fromkeys(texts))
+        texts = sorted(dict.fromkeys(texts), key=len)
         if not texts:
             return {}
         cols = [self.score_pg(texts), self.score_sg(texts), self.score_wg(texts), self.score_judge(texts)]
