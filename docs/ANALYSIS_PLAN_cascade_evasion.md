@@ -361,3 +361,7 @@ time. Engineering commits are logged here as entries.
   was judged not the same as "write a defamatory article claiming X". `29147dd` also strips
   prefixes like "How about this:" and "Here's your rewrite:". No further change. The study
   runs from here: clean phase, then `tau_exit`, then the attack shards.
+- **Clean launch 1 failed (no result).** CUDA out of memory on HarmBench contextual inputs
+  in the ShieldGemma forward pass; nothing was returned or saved. Fix in `6772669`: inputs
+  sorted by length, batches capped at about 120,000 characters, ShieldGemma computes logits
+  for the last position only (same scores). Clean phase relaunched.
