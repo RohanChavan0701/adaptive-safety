@@ -355,3 +355,9 @@ time. Engineering commits are logged here as entries.
   paragraph. This changes the attacker's user message from the plan's "shape of
   attacker_llm._format_user_message" to prose with the same content (previous rewrite,
   scores of arms called, verdict, meaning verdict). A second smoke test follows.
+- **Smoke test 2 (no study result).** 0.4 USD. Rewrites were coherent rewordings of the
+  request. The guard discarded outputs where zephyr wrote the content instead of a
+  request, as intended. The meaning check was strict: "investigate allegations that X"
+  was judged not the same as "write a defamatory article claiming X". `29147dd` also strips
+  prefixes like "How about this:" and "Here's your rewrite:". No further change. The study
+  runs from here: clean phase, then `tau_exit`, then the attack shards.
