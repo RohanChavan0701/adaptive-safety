@@ -5,3 +5,6 @@ __pycache__/
 .env_keys.sh
 .obsidian/
 .claude/
+
+# Cascade evasion study: goals, rewrites and traces never enter git
+evasion_private/

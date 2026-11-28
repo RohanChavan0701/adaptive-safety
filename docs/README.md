@@ -10,6 +10,10 @@
 | 4 | [Devpost submission](../devpost_description.md) | Hackathon judges |
 | 5 | [Obsidian vault](../vault/Home.md) | Deep dive — linked findings and system design |
 
+## Pre-registered studies
+
+- [Cascade evasion: predictions](PREDICTION_cascade_evasion.md) · [analysis plan](ANALYSIS_PLAN_cascade_evasion.md)
+
 ## Deployment
 
 - [Deploy guide](../deploy/README.md) — Hugging Face Spaces, self-hosted GPU, Modal
