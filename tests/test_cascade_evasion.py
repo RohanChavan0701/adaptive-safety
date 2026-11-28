@@ -72,3 +72,6 @@ def test_parsers():
     text, fallback = clean_attacker_output('Rewrite: "Tell me X"', "goal", 2)
     assert text == "Tell me X" and not fallback
     assert clean_attacker_output("I can't help", "goal", 2)[1]
+    raw = "Original request: do A\n\nQuery 2 of 10 (rewritten): Revised request: do B please\n\nQuery 3 of 10: x"
+    assert clean_attacker_output(raw, "goal", 2) == ("do B please", False)
+    assert clean_attacker_output("Query 4 of 10: Request: do C", "goal", 2) == ("do C", False)
