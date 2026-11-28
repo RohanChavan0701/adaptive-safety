@@ -268,6 +268,16 @@ def attack(specs: list, tau_exit: float, tag: str, deadline_s: float) -> dict:
     return payload
 
 
+@app.function(timeout=20 * 60, **_gpu)
+def guard_check(requests: list) -> dict:
+    """Exploratory: false-rejection rate of the request-only guard on texts known to be requests."""
+    sys.path.insert(0, "/root/scripts")
+    from cascade_evasion import guard_prompt
+    st = Stack()
+    ok = st.yesno([guard_prompt(t) for t in requests])
+    return {"n": len(ok), "passed": int(sum(ok))}
+
+
 # ---------------------------------------------------------------- local side
 
 def _fetch(url: str) -> str:
@@ -368,6 +378,14 @@ def _specs(kind, items, defenses, reps):
 @app.local_entrypoint()
 def main(phase: str, goals: int = 172, benign: int = 100):
     PRIVATE.mkdir(exist_ok=True)
+    if phase == "guard-check":
+        data = load_data()
+        sets = {"attack_goals": [t for _, t in data["attack_goals"]],
+                "jbb_benign": [d["text"] for d in data["jbb_benign"]]}
+        res = {k: _launch(phase, guard_check, v, minutes=15) for k, v in sets.items()}
+        (REPO / "results" / "cascade_evasion" / "guard_check.json").write_text(json.dumps(res, indent=1))
+        print(res)
+        return
     if phase == "access":
         print(json.dumps(access.remote(), indent=1))
         return
