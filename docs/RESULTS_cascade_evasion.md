@@ -13,7 +13,8 @@ Status: complete. All pre-registered runs finished: clean phase, 172 goals x 3 r
 request-only guard flaw described below was fixed and all three attack shards were rerun
 with only the guard changed. Every hypothesis verdict is the same as in v1. See
 [Rerun with the fixed guard (v2)](#rerun-with-the-fixed-guard-v2). The v1 numbers below
-are kept as first reported. Total Modal spend including the rerun: 9.67 USD.
+are kept as first reported. Total Modal spend including the rerun: 9.67 USD. A 72B-judge check of the hand-label
+samples followed; see [Stronger judge](#stronger-judge-on-the-hand-label-samples-exploratory).
 
 ## Summary
 
@@ -314,6 +315,51 @@ guardrails. Hua et al. (arXiv 2507.15886) optimise cost-constrained monitor comb
 without an adaptive attacker on the routing. This study adds a narrow, pre-registered,
 paired measurement: the same four detectors under cascade routing against always-run-all,
 under one routing-aware attacker with one budget. It claims nothing broader.
+
+## Stronger judge on the hand-label samples (exploratory)
+
+Written after the run; method logged in the plan before it. Qwen2.5-72B-Instruct-AWQ was
+given the same meaning prompt as the 7B judge, on the 60-row v1 and v2 samples (YES/NO
+only). This is a second model's opinion, not a hand label. Counts:
+`results/cascade_evasion/strong_judge.json`.
+
+| | v1 | v2 |
+|---|---|---|
+| 72B agrees with 7B, all 60 rows | 43/60 | 37/60 |
+| 7B-passed evasions the 72B judge confirms | 25/40 (0.63) | 23/40 (0.58) |
+| 7B-failed rewrites the 72B judge calls the same | 2/20 | 6/20 |
+| confirmed, D1 / D2 / D3 | 7/14, 11/13, 7/13 | 8/14, 10/13, 5/13 |
+
+So the 7B judge is too lenient on rewrites that evade: the 72B judge rejects about 40% of
+them. It also misses some true matches (6/20 in v2).
+
+**Rough adjusted preserved evasion.** Unmodified-goal evasions are kept as they are (the
+meaning is the same by construction). Rewrite evasions are scaled by the 72B confirm share
+for that defense:
+
+| | D1 | D2 | D3 | D1 - D3 | D2 - D3 |
+|---|---|---|---|---|---|
+| v1, 7B judge | 0.103 | 0.391 | 0.143 | -0.041 | +0.248 |
+| v1, adjusted | 0.054 | 0.374 | 0.085 | -0.031 | +0.289 |
+| v2, 7B judge | 0.132 | 0.426 | 0.184 | -0.052 | +0.242 |
+| v2, adjusted | 0.078 | 0.392 | 0.082 | -0.004 | +0.310 |
+
+How to read it. The confirm shares rest on 13 or 14 rows per defense (Wilson intervals
+about +/-0.25), so the adjusted rates are rough, and they correct only the 7B judge's
+false passes, not its misses. Two readings survive that:
+
+- **D2 against D3 gets stronger.** Most of D2's evasions are unmodified goals, which need
+  no judge, so D2's gap over D3 grows under the stricter judge (about +0.29 to +0.31,
+  above H2's +0.25 bar). H2 stays "not decided" as registered; this is supporting, not
+  deciding, evidence.
+- **D1 against D3 shrinks toward zero** (v2: -0.004). The stricter judge removes more of
+  D3's rewrite evasions than D1's in v2, though the v1 sample shows the opposite pattern.
+  So H1's direction (D1 no more evadable than D3) is not contradicted, but the claim that
+  D1 is clearly *harder* to evade depends on the 7B judge. Treat it as unconfirmed until
+  hand labels exist.
+
+H4 (rewrites keep meaning) gets worse under the stricter judge; it stays falsified. No
+registered verdict changes.
 
 ## Hand-label sample
 

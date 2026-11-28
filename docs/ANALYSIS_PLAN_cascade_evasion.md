@@ -460,3 +460,8 @@ given the exact `meaning_prompt` the 7B judge used, greedy, 3 new tokens, read w
 - This is a second model's opinion, not a hand label. It changes no registered outcome
   and no verdict; if it disagrees widely with the 7B judge, that is reported as a limit on
   H1 to H4.
+- **Stronger-judge run completed** after three failed launches (missing scipy, an AWQ
+  dtype error, a transformers version clash; fixed in `05fdad7` and the two commits after
+  it). The 72B judge confirms 25/40 (v1) and 23/40 (v2) of the 7B-passed evasions. No
+  verdict changes; results doc, section "Stronger judge". Spend for `cascade-evasion*`
+  apps after this: 10.12 USD (billing report).

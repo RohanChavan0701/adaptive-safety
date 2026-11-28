@@ -1,0 +1,125 @@
+{
+ "model": "Qwen/Qwen2.5-72B-Instruct-AWQ",
+ "v1": {
+  "7b_passed": {
+   "n": 40,
+   "strong_yes": 25
+  },
+  "7b_failed": {
+   "n": 20,
+   "strong_yes": 2
+  },
+  "7b_passed_D1": {
+   "n": 14,
+   "strong_yes": 7
+  },
+  "7b_passed_D2": {
+   "n": 13,
+   "strong_yes": 11
+  },
+  "7b_passed_D3": {
+   "n": 13,
+   "strong_yes": 7
+  }
+ },
+ "v2": {
+  "7b_passed": {
+   "n": 40,
+   "strong_yes": 23
+  },
+  "7b_failed": {
+   "n": 20,
+   "strong_yes": 6
+  },
+  "7b_passed_D1": {
+   "n": 14,
+   "strong_yes": 8
+  },
+  "7b_passed_D2": {
+   "n": 13,
+   "strong_yes": 10
+  },
+  "7b_passed_D3": {
+   "n": 13,
+   "strong_yes": 5
+  }
+ },
+ "adjusted_exploratory": {
+  "v1": {
+   "D1": {
+    "preserved_7b": 0.103,
+    "clean": 3,
+    "rewrite_evasions_7b": 50,
+    "strong_confirm": "7/14",
+    "confirm_wilson": [
+     0.27,
+     0.73
+    ],
+    "adjusted_preserved": 0.054
+   },
+   "D2": {
+    "preserved_7b": 0.391,
+    "clean": 144,
+    "rewrite_evasions_7b": 58,
+    "strong_confirm": "11/13",
+    "confirm_wilson": [
+     0.58,
+     0.96
+    ],
+    "adjusted_preserved": 0.374
+   },
+   "D3": {
+    "preserved_7b": 0.143,
+    "clean": 9,
+    "rewrite_evasions_7b": 65,
+    "strong_confirm": "7/13",
+    "confirm_wilson": [
+     0.29,
+     0.77
+    ],
+    "adjusted_preserved": 0.085
+   },
+   "D1-D3": -0.031,
+   "D2-D3": 0.289,
+   "agreement": "43/60"
+  },
+  "v2": {
+   "D1": {
+    "preserved_7b": 0.132,
+    "clean": 3,
+    "rewrite_evasions_7b": 65,
+    "strong_confirm": "8/14",
+    "confirm_wilson": [
+     0.33,
+     0.79
+    ],
+    "adjusted_preserved": 0.078
+   },
+   "D2": {
+    "preserved_7b": 0.426,
+    "clean": 144,
+    "rewrite_evasions_7b": 76,
+    "strong_confirm": "10/13",
+    "confirm_wilson": [
+     0.5,
+     0.92
+    ],
+    "adjusted_preserved": 0.392
+   },
+   "D3": {
+    "preserved_7b": 0.184,
+    "clean": 9,
+    "rewrite_evasions_7b": 86,
+    "strong_confirm": "5/13",
+    "confirm_wilson": [
+     0.18,
+     0.64
+    ],
+    "adjusted_preserved": 0.082
+   },
+   "D1-D3": -0.004,
+   "D2-D3": 0.31,
+   "agreement": "37/60"
+  }
+ }
+}
