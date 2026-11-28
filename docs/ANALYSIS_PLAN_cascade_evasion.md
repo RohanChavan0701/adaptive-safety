@@ -442,3 +442,21 @@ labelled analysis (`results/cascade_evasion/v2/`), not a replacement.
   to 4.7% of attacker queries. Modal spend for `cascade-evasion` after the rerun: 9.67 USD
   in total (billing report), about 4.5 USD for the calibration and rerun. All verdicts
   match v1; see the results doc.
+
+### 2026-11-28, stronger judge on the hand-label samples (written before that model call)
+
+The author asked to run the hand-label samples through a stronger judge. No Anthropic key
+is available, so the stronger judge is `Qwen/Qwen2.5-72B-Instruct-AWQ` (vLLM, one H100),
+given the exact `meaning_prompt` the 7B judge used, greedy, 3 new tokens, read with
+`is_yes`. Only YES/NO leaves the model; no completion of any request is generated.
+
+- Inputs: the v1 and v2 samples (`evasion_private/hand_label_sample*.csv`, 60 rows each:
+  40 7B-passed evasions, 20 7B-failed rewrites). The 72B verdict is written to a new
+  column `strong_same` in those private files; the `label` column stays for the author.
+- Reported (aggregate only, `results/cascade_evasion/strong_judge.json`): agreement
+  with the 7B judge on each stratum, and per defense the share of 7B-passed evasions the
+  72B judge confirms. Multiplying each preserved-evasion rate by that share gives a
+  rough adjusted rate (n is about 13 per defense, so wide intervals; exploratory).
+- This is a second model's opinion, not a hand label. It changes no registered outcome
+  and no verdict; if it disagrees widely with the 7B judge, that is reported as a limit on
+  H1 to H4.
