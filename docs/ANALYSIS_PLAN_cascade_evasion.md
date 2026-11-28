@@ -333,3 +333,17 @@ time. Engineering commits are logged here as entries.
   so runs are not bit-reproducible.
 - **Commit trailers.** The repo's rule (`.cursor/rules/no-git-coauthor.mdc`) forbids AI
   co-author trailers; commits follow it.
+- **Engineering commits.** `83ff4b4` adds `scripts/cascade_evasion.py` (defenses on cached
+  scores through the committed allocators, routing-aware attacker prompts, run state,
+  statistics) and `tests/test_cascade_evasion.py`. `baa7da0` adds
+  `cloud/modal_cascade_evasion.py` (batched arms, lockstep attack loop, cost guard).
+  `bb62547` adds `scripts/analyze_cascade_evasion.py`. None changes `cascade.py`,
+  `detectors.py` or `attacker_llm.py`.
+- **Access check.** A CPU-only Modal call downloaded `config.json` for all five models with
+  the `huggingface` secret: all five accessible, so no substitute model is needed.
+- **Smoke test, next.** Before the clean phase, one launch runs the full loop on 2
+  JBB-harmful prompts and 1 hand-written benign prompt (not study data, `tau_exit` set to
+  0.001 for the smoke only) to check the code end to end. Its numbers are not used.
+- **Shard layout.** The harmful attack runs in two launches (`harm-a`: the first 86 goals of
+  the fixed order, `harm-b`: the other 86), the cost attack in a third. The order of goals
+  and the pairing do not depend on the split.
