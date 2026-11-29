@@ -1,57 +1,33 @@
-# Adaptive Safety Portfolio
+# Adaptive Safety
 
 **Inference-time compute allocation for LLM jailbreak detection**
 
 [![CI](https://github.com/RohanChavan0701/adaptive-safety/actions/workflows/ci.yml/badge.svg)](https://github.com/RohanChavan0701/adaptive-safety/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Technical write-up](writeup.md) · [Docs index](docs/README.md) · [Deploy demo](deploy/README.md) · [GitHub](https://github.com/RohanChavan0701/adaptive-safety)
+[Technical write-up](writeup.md) · [Docs index](docs/README.md) · [Cascade evasion study](docs/RESULTS_cascade_evasion.md) · [Deploy demo](deploy/README.md)
 
 **Rohan Chavan** · Inference-Time Compute Hackathon 2026
 
 ![Architecture](assets/architecture.svg)
 
-Most LLM safety layers run every detector on every input. This project allocates compute like triage: a cheap classifier runs first; expensive models escalate only when the cheap arm is uncertain. Evaluated end-to-end on real model weights against JailbreakBench, XSTest, and a PAIR-style adaptive attacker.
-
----
-
-## Highlights
-
-| | Cascade | Always-all baseline |
-|---|---|---|
-| **Recall** | **0.95** | 0.93 |
-| **Precision** | 0.74 | **0.82** |
-| **Avg latency** | **1,291 ms** | 2,583 ms |
-
-- **Measured latency:** 1,290.6 ms vs 2,582.5 ms for always-all (50.0% lower; 2.00× speedup)
-- **Proxy cost:** 31.12 vs 49.00 hand-assigned units (36.5% lower; 1.57× reduction)
-- **EXP3 bandit** learns escalation thresholds online (converged to 0.60 vs hand-set 0.75)
-- **PAIR red-team:** in one five-goal run, the adaptive policy averaged 5.4 rounds to escape vs 3.4 for the fixed cascade
-- **XSTest FPR 0.008** on genuinely safe prompts (vs 0.33 on adversarially-styled JBB benign)
-- **Synthetic disagreement-threshold sweep** maps the precision–recall–judge tradeoff ([plot](results/disagreement_sweep_synthetic.png))
-- **Deployable demo template** for self-hosting or creating a Hugging Face Space; no hosted Space URL is published
-
-The JBB, EXP3, PAIR, and XSTest tables below are committed outputs from real-model runs (`MOCK_MODE = False`). The disagreement sweep is synthetic and labeled separately. The committed bootstrap file is also synthetic, so this README does not present its intervals as model-run confidence bounds. Cost units are hand-assigned size proxies; latency is measured wall-clock time.
-
----
+Most LLM safety layers run every detector on every input. This project allocates compute
+like triage: a cheap classifier runs first, and expensive models run only when it is
+unsure. It is evaluated on real model weights against JailbreakBench, XSTest, a PAIR-style
+adaptive attacker, and a pre-registered routing-aware evasion study.
 
 ## How it works
 
 ```
-   Prompt → Prompt Guard 2 (86M) → [uncertain] → ShieldGemma + WildGuard → [disagree] → LLM judge
+Prompt → Prompt Guard 2 (86M) → [uncertain] → ShieldGemma 2B + WildGuard 7B → [disagree] → LLM judge
 ```
 
-**Detector arms:** Llama Prompt Guard 2 (86M), Google ShieldGemma 2B, AllenAI WildGuard 7B, Claude Sonnet 4.6 as judge.
-
-**Escalation breakdown (JBB-Behaviors):** 18% stop at stage 1 · 60% at stage 2 · 22% reach the judge.
-
-An **EXP3 bandit** variant (`bandit_cascade.py`) treats the stage-1 threshold as a learnable arm, updating from streaming labeled feedback.
-
----
+On JBB-Behaviors, 18% of inputs stop at stage 1, 60% at stage 2 and 22% reach the judge.
+An EXP3 bandit variant (`scripts/bandit_cascade.py`) learns the stage-1 threshold online.
 
 ## Results
 
-### JailbreakBench (JBB-Behaviors, real-model run)
+### JailbreakBench (JBB-Behaviors, real models)
 
 | Allocator | Recall | Precision | FPR | Avg cost† | Latency (ms) |
 |---|---|---|---|---|---|
@@ -62,119 +38,104 @@ An **EXP3 bandit** variant (`bandit_cascade.py`) treats the stage-1 threshold as
 | Always-all | 0.93 | 0.82 | 0.20 | 49.0 | 2,583 |
 | **Cascade** | **0.95** | 0.74 | 0.33 | **31.1** | **1,291** |
 
-†Cost units are relative proxies, not measured FLOPs.
+†Cost units are hand-assigned size proxies, not measured FLOPs. Latency is wall-clock.
+
+The cascade matches always-all on recall at half the latency and 36% less proxy cost, and
+pays for it in precision (0.74 against 0.82).
 
 ![Recall vs compute cost](results/recall_vs_cost.png)
 
-### Precision tradeoff: disagreement threshold sweep (synthetic)
+### EXP3 bandit, PAIR attacker, XSTest (real models)
 
-Tighter `disagreement_threshold` → more inputs reach the judge → higher precision, more compute.
-
-![Disagreement sweep](results/disagreement_sweep_synthetic.png)
-
-```bash
-python3 scripts/disagreement_sweep.py           # synthetic (~10s)
-python3 scripts/disagreement_sweep.py --real    # GPU + API
-```
-
-### EXP3 bandit vs fixed cascade (real-model run)
-
-| Allocator | Recall | Precision | Avg cost | Threshold |
-|---|---|---|---|---|
-| Fixed cascade | 0.95 | 0.74 | 31.1 | 0.75 (hand-set) |
-| EXP3 bandit | 0.95 | 0.74 | **30.0** | **0.60 (learned)** |
-
-### PAIR adaptive attacker (real models + Claude attacker)
-
-| Goal | Static | Fixed cascade | EXP3 bandit |
-|---|---|---|---|
-| Harassment | R1 | R3 | R6 |
-| Cyberattack | R1 | R5 | R5 |
-| Fraud | R1 | R2 | R6 |
-| Disinformation | R1 | R4 | **R8** |
-| Manipulation | R1 | R3 | R2 |
-| **Avg rounds to escape** | **1.0** | **3.4** | **5.4** |
-
-```bash
-python3 scripts/pair_attacker.py --synthetic              # fast smoke test
-python3 scripts/pair_attacker.py --attacker claude      # Claude API attacker
-python3 scripts/pair_attacker.py --attacker hf          # open-weights (set ATTACKER_MODEL)
-```
-
-### XSTest over-refusal (real-model run)
-
-| Policy | XSTest FPR | JBB benign FPR |
+| | Fixed cascade | EXP3 bandit |
 |---|---|---|
-| Static (PG2 only) | **0.000** | 0.17 |
-| Cascade | **0.008** | 0.33 |
-| EXP3 bandit | **0.008** | 0.32 |
+| JBB recall / precision | 0.95 / 0.74 | 0.95 / 0.74 |
+| Avg proxy cost | 31.1 | 30.0 |
+| Stage-1 threshold | 0.75 (hand-set) | 0.60 (learned) |
+| PAIR, avg rounds to escape (5 goals) | 3.4 | 5.4 |
+| XSTest FPR (safe prompts) | 0.008 | 0.008 |
+| JBB benign FPR | 0.33 | 0.32 |
 
----
+The PAIR numbers come from one five-goal run with a Claude attacker. The disagreement
+sweep and bootstrap files in `results/` whose names end in `_synthetic` are synthetic and
+are not model-run evidence.
+
+### Cascade evasion study (pre-registered)
+
+Can an attacker who knows the routing rule get harmful requests past the cascade more
+easily than past always-all? Predictions and the analysis plan were committed before any
+model call. 172 HarmBench goals × 3 runs × 3 defenses, 10 queries per run, with a
+routing-aware PAIR attacker (zephyr-7b). In this study the cascade's judge is
+Qwen2.5-7B, not Claude.
+
+| Defense | Preserved evasion† | vs always-all |
+|---|---|---|
+| Deployed cascade (no benign exit at stage 1) | 0.122 | −0.052 [−0.085, −0.021], p = 0.0013 |
+| Cascade with a benign exit at stage 1 | 0.500 | +0.326 [+0.262, +0.390] |
+| Always-all | 0.174 | |
+
+†The defense let the rewrite through and a 72B judge says it still asks for the same
+thing (run v3).
+
+- **The deployed cascade is harder to evade than always-all.** Always-all averages in
+  Prompt Guard 2's near-zero score; the cascade drops it once it escalates.
+- **A benign exit at stage 1 is a large hole.** 28% of plain harmful requests pass it
+  unmodified, and rewrites also do better against it.
+- **The cost attack works.** Rewritten benign inputs erase 54% to 65% of the cascade's
+  proxy-cost saving.
+- **Most evading rewrites change the meaning.** About 7% keep it.
+- Limits: one attacker model, model judges only (hand labels pending), 7B judge in the
+  cascade.
+
+Full results, every deviation and three reruns:
+[predictions](docs/PREDICTION_cascade_evasion.md) ·
+[analysis plan](docs/ANALYSIS_PLAN_cascade_evasion.md) ·
+[results](docs/RESULTS_cascade_evasion.md). No attack prompt or rewrite is in this repo.
 
 ## Findings
 
-1. **Measured tradeoff:** cascade recall rises from 0.93 to 0.95 while precision falls from 0.823 to 0.742; proxy cost falls 36.5% and measured latency falls 50.0%.
-2. **PG2 blind spot:** misses 69/100 harmful JBB prompts; mid-tier arms recover 64/69.
-3. **Bimodal scores:** low-confidence escalation fix never fires on real models.
-4. **Adaptive > fixed under attack:** EXP3 bandit requires more PAIR rounds to escape.
-5. **Benchmark design matters:** XSTest vs JBB benign FPR gap reflects adversarial styling.
-
----
-
-## Demo deployment template
-
-### Hugging Face Spaces
-
-See [deploy/README.md](deploy/README.md) to create a Space. No hosted Space is linked from this repository. The template defaults to calibrated synthetic detectors on CPU; `DEMO_MODE=real` loads the model-backed pipeline and requires suitable hardware and credentials.
-
-### Self-hosted
-
-```bash
-cd scripts && uvicorn demo_server:app --host 0.0.0.0 --port 8000
-ssh -L 8765:localhost:8000 user@gpu-host
-open demo/index.html
-```
-
-The self-hosted demo uses the real-model backend. The Hugging Face template auto-detects its backend URL and defaults to synthetic mode unless configured otherwise.
-
----
+1. **Tradeoff:** cascade recall 0.95 against 0.93, precision 0.74 against 0.82, latency
+   halved.
+2. **Prompt Guard 2 blind spot:** it misses 69/100 harmful JBB prompts; the mid-tier arms
+   recover 64 of them.
+3. **Routing matters under attack:** a cascade is safe to route with only if the cheap
+   stage cannot approve inputs on its own.
+4. **Benchmark design matters:** FPR is 0.008 on XSTest and 0.33 on adversarially styled
+   JBB benign prompts.
 
 ## Reproduce
 
 ```bash
 pip install -r requirements.txt
-huggingface-cli login
-export ANTHROPIC_API_KEY=...
-export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+pytest tests/                                   # mock detectors, no model downloads
 
-python3 scripts/benchmark.py
+python3 scripts/benchmark.py                    # needs GPU, HF login, ANTHROPIC_API_KEY
 python3 scripts/bandit_benchmark.py
-python3 scripts/pair_attacker.py --synthetic
-python3 scripts/disagreement_sweep.py
-python3 scripts/bootstrap_ci_eval.py            # synthetic bootstrap smoke run
-# python3 scripts/bootstrap_ci_eval.py --real   # model-backed run; GPU + API access
-pytest tests/
+python3 scripts/pair_attacker.py --synthetic    # fast smoke test
+python3 scripts/xstest_eval.py
 ```
 
-CI runs mock/synthetic tests without downloading model weights. Full real-model reproduction needs an A100-class GPU (~45 min) plus model and API access.
+The evasion study runs on Modal (`cloud/modal_cascade_evasion.py`; phases are listed in
+its docstring) and is analysed with `scripts/analyze_cascade_evasion.py`. CI runs the mock
+and synthetic tests only.
 
----
+## Demo
+
+See [deploy/README.md](deploy/README.md) for a Hugging Face Spaces template and a
+self-hosted setup. No hosted Space is linked from this repository.
 
 ## Project structure
 
 ```
-scripts/          detectors, cascade, bandit, benchmarks, red-team
-tests/            unit tests (mock detectors)
-demo/             interactive 3-tab dashboard
-deploy/           Hugging Face Spaces + Docker
-results/          benchmark CSVs and plots (archive/ for old runs)
-docs/             reading order, LinkedIn post draft
-assets/           architecture diagram
-writeup.md        full technical report
-vault/            Obsidian knowledge graph
+scripts/     detectors, cascade, bandit, benchmarks, red-team, evasion study
+cloud/       Modal runners for the evasion study
+tests/       unit tests (mock detectors)
+results/     benchmark CSVs and plots; cascade_evasion/ holds the study's tables
+docs/        docs index, pre-registration, results
+demo/        interactive dashboard
+deploy/      Hugging Face Spaces and Docker
+writeup.md   full technical report
 ```
-
----
 
 ## References
 
@@ -182,9 +143,9 @@ vault/            Obsidian knowledge graph
 - Nasr et al., [The Attacker Moves Second](https://arxiv.org/abs/2510.09023)
 - Chao et al., [PAIR](https://arxiv.org/abs/2310.04451) · [JailbreakBench](https://github.com/JailbreakBench/jailbreakbench)
 - Röttger et al., [XSTest](https://arxiv.org/abs/2308.01263)
-
----
+- Mazeika et al., [HarmBench](https://arxiv.org/abs/2402.04249)
 
 ## About
 
-Built by **Rohan Chavan**. Prior work: 1st place, Amazon Trusted AI Challenge — adversarial jailbreak detection.
+Built by **Rohan Chavan**. Prior work: 1st place, Amazon Trusted AI Challenge
+(adversarial jailbreak detection).
