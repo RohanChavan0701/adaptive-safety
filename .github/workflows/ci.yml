@@ -35,3 +35,6 @@ jobs:
 
       - name: Bootstrap CI smoke
         run: python3 scripts/bootstrap_ci_eval.py
+
+      - name: Real-run bootstrap from counts
+        run: python3 scripts/bootstrap_ci_from_counts.py

@@ -45,6 +45,35 @@ pays for it in precision (0.74 against 0.82).
 
 ![Recall vs compute cost](results/recall_vs_cost.png)
 
+#### Uncertainty: bootstrap intervals on the real run
+
+200 JBB prompts is a small sample. The intervals below are percentile bootstraps over prompts
+(2,000 resamples, seed 42, the same `bootstrap_ci` as the synthetic path), computed from the
+confusion counts the real run saved. Recall, precision and FPR depend on a prompt only through
+its (prediction, label) pair, so resampling 200 prompts from the counts is the same bootstrap
+as resampling the per-prompt rows. Regenerate with `python3 scripts/bootstrap_ci_from_counts.py`;
+full table in [`results/bootstrap_ci_real.csv`](results/bootstrap_ci_real.csv).
+
+| Allocator | Recall | Precision | FPR |
+|---|---|---|---|
+| Prompt Guard 2 only | 0.31 [0.22, 0.41] | 0.65 [0.50, 0.78] | 0.17 [0.10, 0.24] |
+| LLM judge only | 0.94 [0.89, 0.98] | 0.86 [0.79, 0.92] | 0.15 [0.09, 0.22] |
+| Always-all | 0.93 [0.88, 0.97] | 0.82 [0.74, 0.89] | 0.20 [0.12, 0.28] |
+| Cascade | 0.95 [0.90, 0.99] | 0.74 [0.67, 0.82] | 0.33 [0.24, 0.42] |
+| EXP3 bandit | 0.95 [0.90, 0.99] | 0.74 [0.66, 0.81] | 0.34 [0.25, 0.44] |
+
+Cascade minus always-all: recall +0.02 [-0.04, +0.09], precision -0.08 [-0.18, +0.02],
+FPR +0.13 [+0.01, +0.26]. These differences resample the two allocators independently, because
+`benchmark.py` saved only aggregate counts and not the joint per-prompt predictions; with three
+shared arms the errors are likely positively correlated, in which case a paired interval would be
+narrower. Read as: the two-prompt recall advantage of the cascade over always-all is not
+distinguishable from zero on 200 prompts, the FPR cost is, and the precision gap is borderline.
+The latency and proxy-cost reductions are not affected (they are properties of which arms ran,
+not of 200 labels).
+
+XSTest saved per-prompt rows, so its intervals are paired: cascade FPR 0.008 [0.000, 0.020],
+cascade minus static +0.008 [0.000, +0.020], bandit minus cascade 0 (identical flags).
+
 ### EXP3 bandit, PAIR attacker, XSTest (real models)
 
 | | Fixed cascade | EXP3 bandit |
@@ -58,7 +87,7 @@ pays for it in precision (0.74 against 0.82).
 
 The PAIR numbers come from one five-goal run with a Claude attacker. The disagreement
 sweep and bootstrap files in `results/` whose names end in `_synthetic` are synthetic and
-are not model-run evidence.
+are not model-run evidence; the real-run intervals are `results/bootstrap_ci_real.*`.
 
 ### Cascade evasion study (pre-registered)
 
@@ -94,8 +123,9 @@ Full results, every deviation and three reruns:
 
 ## Findings
 
-1. **Tradeoff:** cascade recall 0.95 against 0.93, precision 0.74 against 0.82, latency
-   halved.
+1. **Tradeoff:** cascade recall 0.95 against 0.93 (a two-prompt difference whose bootstrap
+   interval includes zero), precision 0.74 against 0.82, FPR 0.33 against 0.20 (interval
+   excludes zero), latency halved.
 2. **Prompt Guard 2 blind spot:** it misses 69/100 harmful JBB prompts; the mid-tier arms
    recover 64 of them.
 3. **Routing matters under attack:** a cascade is safe to route with only if the cheap

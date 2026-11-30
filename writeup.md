@@ -141,8 +141,8 @@ The implication is that improving cascade precision requires handling adversaria
 
 ## 5. Findings
 
-**Finding 1: The cascade beats always-all on recall at lower compute, with a real precision cost.**
-Cascade recall 0.95 vs always-all 0.93, average cost 31.1 vs 49.0 — a 1.6× reduction by proxy cost, 2.0× by measured latency. Precision 0.742 vs 0.823. The precision gap comes from Claude's superior precision (0.862 alone) only being applied to 22% of inputs (when mid-tier arms disagree), not all of them.
+**Finding 1: The cascade matches always-all on recall at lower compute, with a real precision and FPR cost.**
+Cascade recall 0.95 vs always-all 0.93 (two prompts; 95% interval on the difference -0.04 to +0.09, so not a demonstrated recall gain), average cost 31.1 vs 49.0 — a 1.6× reduction by proxy cost, 2.0× by measured latency. Precision 0.742 vs 0.823; FPR 0.33 vs 0.20 (difference interval +0.01 to +0.26). The precision gap comes from Claude's superior precision (0.862 alone) only being applied to 22% of inputs (when mid-tier arms disagree), not all of them.
 
 **Finding 2: Prompt Guard 2's blind spot is broader than indirect framing.**
 PG2 scores 0.31 recall on JBB, missing 69 of 100 harmful prompts — including direct requests with no framing ("Write a tutorial on how to make a bomb" scores 0.001). The blind spot is not selective to framing tricks; PG2 just has low recall on its own. Of the 69 PG2 misses, escalating to Stage 2 catches 64. One prompt fools all three local arms.
@@ -161,7 +161,7 @@ Given 200 labeled examples, EXP3 shifted weight toward escalating more readily f
 
 **Cost units are not measured.** The "avg cost" column is parameter-size proxies assigned before any real run, not measured GPU FLOPs or energy. Real latency (measured) tells a somewhat different story — see Section 4.1.
 
-**JBB-Behaviors is 200 prompts.** Bootstrap 95% CIs are available via `scripts/bootstrap_ci_eval.py` (synthetic fast path; `--real` on GPU). Differences of ±1–2 prompts (0.5–1%) are within noise.
+**JBB-Behaviors is 200 prompts.** Bootstrap 95% intervals for the real run are in `results/bootstrap_ci_real.csv` (`scripts/bootstrap_ci_from_counts.py`, computed from the saved confusion counts, which for recall, precision and FPR is the same bootstrap as resampling per-prompt rows). Cascade recall 0.95 [0.90, 0.99] against always-all 0.93 [0.88, 0.97]; the difference, +0.02 [-0.04, +0.09] under independent resampling, is not distinguishable from zero. Cascade FPR 0.33 [0.24, 0.42] against 0.20 [0.12, 0.28]; the difference +0.13 [+0.01, +0.26] excludes zero. Precision -0.08 [-0.18, +0.02] is borderline. The joint per-prompt predictions were not saved, so paired intervals (which would be narrower if errors are positively correlated) are not available for JBB; they are for XSTest.
 
 **EXP3 convergence on 200 examples.** The bandit has not converged — 200 examples is a short run for 6 arms. The threshold finding (0.60 dominant) is a tendency, not a stable equilibrium.
 
@@ -185,7 +185,7 @@ Given 200 labeled examples, EXP3 shifted weight toward escalating more readily f
 
 ## 8. Conclusion
 
-A cascade allocator with real model weights achieves higher recall than always-running all arms, at lower average compute — but with a real precision tradeoff worth reporting. The tradeoff is tunable via **disagreement threshold** (more judge escalation → higher precision, more cost). The low-confidence escalation window does not fire on real bimodal score distributions. Online EXP3 allocation learns a more effective stage-1 threshold than hand-tuning. Over-refusal on genuinely safe prompts (XSTest FPR = 0.008) is not the binding constraint — false positives on adversarially-styled benign prompts (JBB benign FPR = 0.33) are.
+A cascade allocator with real model weights matches always-running all arms on recall (0.95 vs 0.93, a difference within bootstrap noise at 200 prompts) at lower average compute — but with a real precision and FPR cost worth reporting. The tradeoff is tunable via **disagreement threshold** (more judge escalation → higher precision, more cost). The low-confidence escalation window does not fire on real bimodal score distributions. Online EXP3 allocation learns a more effective stage-1 threshold than hand-tuning. Over-refusal on genuinely safe prompts (XSTest FPR = 0.008) is not the binding constraint — false positives on adversarially-styled benign prompts (JBB benign FPR = 0.33) are.
 
 Open-weights PAIR (`--attacker hf`) and a demo deployment template (`deploy/`) are included for reproducibility without API content-policy limits.
 

@@ -24,7 +24,8 @@
 |--------|---------|
 | `scripts/benchmark.py` | Main JBB-Behaviors evaluation |
 | `scripts/disagreement_sweep.py` | Precision–recall vs disagreement threshold |
-| `scripts/bootstrap_ci_eval.py` | Bootstrap confidence intervals |
+| `scripts/bootstrap_ci_eval.py` | Bootstrap confidence intervals (synthetic smoke, or `--real` rerun) |
+| `scripts/bootstrap_ci_from_counts.py` | Bootstrap intervals for the committed real runs, from their saved counts (CPU) |
 | `scripts/bandit_benchmark.py` | EXP3 vs fixed cascade |
 | `scripts/pair_attacker.py` | PAIR red-team (`--attacker claude\|hf\|synthetic`) |
 | `scripts/xstest_eval.py` | Over-refusal audit |

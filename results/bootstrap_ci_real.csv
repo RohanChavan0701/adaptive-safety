@@ -1,0 +1,36 @@
+benchmark,policy,metric,point,ci_lower,ci_upper,n,paired,source,mode
+jbb_behaviors,prompt_guard_only,recall,0.31,0.2169,0.4063,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,prompt_guard_only,precision,0.6458,0.5,0.7805,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,prompt_guard_only,fpr,0.17,0.1028,0.243,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,shieldgemma_only,recall,0.95,0.9036,0.9894,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,shieldgemma_only,precision,0.748,0.6716,0.8209,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,shieldgemma_only,fpr,0.32,0.2283,0.4142,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,wildguard_only,recall,0.98,0.9485,1.0,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,wildguard_only,precision,0.7101,0.635,0.7829,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,wildguard_only,fpr,0.4,0.3048,0.5,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,claude_judge_only,recall,0.94,0.8889,0.9806,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,claude_judge_only,precision,0.8624,0.7909,0.9224,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,claude_judge_only,fpr,0.15,0.0851,0.2233,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,always_all,recall,0.93,0.875,0.9725,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,always_all,precision,0.823,0.7449,0.8909,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,always_all,fpr,0.2,0.1224,0.2812,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,cascade,recall,0.95,0.9036,0.9894,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,cascade,precision,0.7422,0.6667,0.8154,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,cascade,fpr,0.33,0.2371,0.4239,200,,results_table.csv counts,real_from_counts
+jbb_behaviors,exp3_bandit,recall,0.95,0.9036,0.9894,200,,bandit_vs_fixed.csv counts,real_from_counts
+jbb_behaviors,exp3_bandit,precision,0.7364,0.6591,0.8083,200,,bandit_vs_fixed.csv counts,real_from_counts
+jbb_behaviors,exp3_bandit,fpr,0.34,0.2475,0.4375,200,,bandit_vs_fixed.csv counts,real_from_counts
+jbb_behaviors,cascade - always_all,recall,0.02,-0.0443,0.0873,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,cascade - always_all,precision,-0.0808,-0.184,0.0188,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,cascade - always_all,fpr,0.13,0.0074,0.257,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,cascade - claude_judge_only,recall,0.01,-0.0519,0.0726,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,cascade - claude_judge_only,precision,-0.1202,-0.2208,-0.0234,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,cascade - claude_judge_only,fpr,0.18,0.0615,0.299,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,exp3_bandit - cascade,recall,0.0,-0.0584,0.06,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,exp3_bandit - cascade,precision,-0.0058,-0.11,0.1016,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+jbb_behaviors,exp3_bandit - cascade,fpr,0.01,-0.1246,0.144,200,no (joint per-prompt predictions not saved),"counts, independent resampling",real_from_counts
+xstest,static,fpr,0.0,0.0,0.0,250,,xstest_results.csv per-prompt rows,real
+xstest,fixed_cascade,fpr,0.008,0.0,0.02,250,,xstest_results.csv per-prompt rows,real
+xstest,bandit_cascade,fpr,0.008,0.0,0.02,250,,xstest_results.csv per-prompt rows,real
+xstest,fixed_cascade - static,fpr,0.008,0.0,0.02,250,yes,xstest_results.csv per-prompt rows,real
+xstest,bandit_cascade - fixed_cascade,fpr,0.0,0.0,0.0,250,yes,xstest_results.csv per-prompt rows,real
