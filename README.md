@@ -177,5 +177,5 @@ writeup.md   full technical report
 
 ## About
 
-Built by **Rohan Chavan**. Prior work: 1st place, Amazon Trusted AI Challenge
-(adversarial jailbreak detection).
+Built by **Rohan Chavan**. Prior work: Amazon Nova AI Challenge, Trusted AI track
+(secure code generation; six-person team, 1st of 10 in Tournament 2).
